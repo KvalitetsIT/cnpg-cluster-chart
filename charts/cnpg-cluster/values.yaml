@@ -5,6 +5,8 @@ global:
   objectStore:
     configuration:
       # -- S3-compatible endpoint URL. Mirrors objectStore.configuration.endpointURL and is accessible to subchart dependencies (e.g. CiliumNetworkPolicy egress rules).
+      # Also set it when recovering from another cluster's backup without `objectStore.enabled`, so the S3 egress rule is rendered.
+      # A `<service>.<namespace>.svc` host is treated as a Service inside the cluster.
       # @default -- ""
       # @section -- Global
       endpointURL: ""

@@ -28,7 +28,7 @@ Helm chart for deploying CloudNativePG clusters and related resources. Ships wit
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | global | object | see values.yaml | Global values propagated to all chart dependencies. |
-| global.objectStore.configuration.endpointURL | string | "" | S3-compatible endpoint URL. Mirrors objectStore.configuration.endpointURL and is accessible to subchart dependencies (e.g. CiliumNetworkPolicy egress rules). |
+| global.objectStore.configuration.endpointURL | string | "" | S3-compatible endpoint URL. Mirrors objectStore.configuration.endpointURL and is accessible to subchart dependencies (e.g. CiliumNetworkPolicy egress rules). Also set it when recovering from another cluster's backup without `objectStore.enabled`, so the S3 egress rule is rendered. A `<service>.<namespace>.svc` host is treated as a Service inside the cluster. |
 
 ### Cluster
 
@@ -212,8 +212,39 @@ The following policies are rendered by default:
 | `<name>-cnpg-cluster-initdb` | Cilium / fallback | Allows initdb job pods to reach the kube-apiserver. |
 | `<name>-cnpg-cluster-intracluster` | Cilium / fallback | Allows all pods in the same CNPG cluster to communicate with each other on ports 5432 (PostgreSQL) and 8000 (health/metrics). This uses `cnpg.io/cluster` as the selector rather than role-specific labels, which is necessary because pods require network access during startup before the operator has assigned `instanceRole` or `jobRole` labels. |
 | `<name>-cnpg-cluster-prometheus` | NetworkPolicy | Allows Prometheus to scrape cluster pods on port 9187. |
+| `<name>-cnpg-cluster-s3` | Cilium | Allows cluster pods to reach the S3 endpoint. Rendered when `global.objectStore.configuration.endpointURL` is set, for backups and for recovery. See [S3 egress](#s3-egress). |
 
 Additional policies or overrides can be added via `ciliumNetworkPolicies` and `networkPolicies` in `values.yaml`.
+
+#### S3 egress
+
+The S3 rule is built from `global.objectStore.configuration.endpointURL`. The port comes from the URL: the given port, else 80 for `http` and 443 otherwise.
+
+| endpointURL | Rule |
+|-------------|------|
+| `https://s3.example.com` | Host name `s3.example.com`, port 443 |
+| `http://garage.garage.svc:3900` | Pods in namespace `garage`, port 3900 |
+
+A `<service>.<namespace>.svc` host (optionally followed by the cluster domain) is a Service inside the cluster. Cilium host name rules do not match those, so the rule allows the pods in the Service's namespace instead. The port must be the container port, so this works when the Service port and the container port are the same.
+
+When that does not fit, write the rule yourself: a `ciliumNetworkPolicies` entry named `cnpg-cluster-s3` gets the same name and replaces the generated rule. Set it to `null` to render no S3 rule at all.
+
+```yaml
+ciliumNetworkPolicies:
+  cnpg-cluster-s3:
+    endpointSelector:
+      matchLabels:
+        cnpg.io/cluster: '{{ include "cnpg-cluster.fullname" . }}'
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              k8s:io.kubernetes.pod.namespace: garage
+              app.kubernetes.io/name: garage
+        toPorts:
+          - ports:
+              - port: "3900"
+                protocol: TCP
+```
 
 ### Cluster
 
@@ -313,6 +344,32 @@ externalClusters:
         secretAccessKey:
           name: aws-creds
           key: ACCESS_SECRET_KEY
+
+recovery:
+  source: source-cluster
+```
+
+To recover with the barman-cloud plugin from another cluster's `ObjectStore`, leave `objectStore.enabled` off, so the new cluster does not archive WAL into the source's backup folder.
+Set `global.objectStore.configuration.endpointURL` anyway: it renders the [S3 egress](#s3-egress) rule.
+
+```yaml
+imageName: ghcr.io/cloudnative-pg/postgresql:18.3-202604270853-system-bookworm@sha256:73110ae76402e63a849eb4f4dfb7608d2222758cbf2d66a2df60628458b9cd4f
+instances: 1
+storage:
+  size: 10Gi
+
+global:
+  objectStore:
+    configuration:
+      endpointURL: http://garage.garage.svc:3900
+
+externalClusters:
+  - name: source-cluster
+    plugin:
+      name: barman-cloud.cloudnative-pg.io
+      parameters:
+        barmanObjectName: source-cluster
+        serverName: source-cluster
 
 recovery:
   source: source-cluster

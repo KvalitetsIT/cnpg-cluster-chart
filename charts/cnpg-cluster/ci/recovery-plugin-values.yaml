@@ -1,0 +1,20 @@
+imageName: ghcr.io/cloudnative-pg/postgresql:18.3-202604270853-system-bookworm@sha256:73110ae76402e63a849eb4f4dfb7608d2222758cbf2d66a2df60628458b9cd4f
+instances: 1
+storage:
+  size: 10Gi
+
+global:
+  objectStore:
+    configuration:
+      endpointURL: http://garage.garage.svc:3900
+
+externalClusters:
+  - name: source-cluster
+    plugin:
+      name: barman-cloud.cloudnative-pg.io
+      parameters:
+        barmanObjectName: source-cluster
+        serverName: source-cluster
+
+recovery:
+  source: source-cluster

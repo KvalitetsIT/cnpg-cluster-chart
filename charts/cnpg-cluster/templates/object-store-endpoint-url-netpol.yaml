@@ -1,12 +1,24 @@
-{{- if and .Values.objectStore.enabled .Values.global.objectStore.configuration.endpointURL (.Capabilities.APIVersions.Has "cilium.io/v2") }}
+{{- /*
+Egress to the S3 endpoint. Rendered whenever the endpoint is set, not only when this chart creates
+the ObjectStore: a cluster that recovers from another cluster's backup reads from S3 too.
+A ciliumNetworkPolicies entry named cnpg-cluster-s3 gets the same name and replaces this rule.
+*/}}
+{{- if and .Values.global.objectStore.configuration.endpointURL (.Capabilities.APIVersions.Has "cilium.io/v2") (not (hasKey (.Values.ciliumNetworkPolicies | default dict) "cnpg-cluster-s3")) }}
 {{- $name := include "cnpg-cluster.fullname" . }}
 {{- $endpointRaw := trim .Values.global.objectStore.configuration.endpointURL }}
+{{- $scheme := regexFind "^[a-zA-Z][a-zA-Z0-9+.-]*://" $endpointRaw | lower }}
 {{- $endpointNoScheme := regexReplaceAll "^[a-zA-Z][a-zA-Z0-9+.-]*://" $endpointRaw "" }}
 {{- $endpointNoPath := regexReplaceAll "/.*$" $endpointNoScheme "" }}
 {{- $endpointFQDN := regexReplaceAll ":[0-9]+$" $endpointNoPath "" }}
 {{- if empty $endpointFQDN }}
 {{- fail "global.objectStore.configuration.endpointURL must contain a valid hostname" }}
 {{- end }}
+{{- $port := trimPrefix ":" (regexFind ":[0-9]+$" $endpointNoPath) }}
+{{- if not $port }}
+{{- $port = ternary "80" "443" (eq $scheme "http://") }}
+{{- end }}
+{{- /* <service>.<namespace>.svc[.<cluster domain>] is a Service inside the cluster. */}}
+{{- $inCluster := regexMatch "^[^.]+\\.[^.]+\\.svc(\\..+)?$" $endpointFQDN }}
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -20,10 +32,18 @@ spec:
     matchLabels:
       cnpg.io/cluster: {{ $name | quote }}
   egress:
+    {{- if $inCluster }}
+    {{- /* Cilium translates a ClusterIP to the pod IP before the policy check, so a host name rule
+    never matches a Service inside the cluster. Allow the pods of the Service's namespace instead. */}}
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: {{ index (splitList "." $endpointFQDN) 1 | quote }}
+    {{- else }}
     - toFQDNs:
         - matchName: {{ $endpointFQDN | quote }}
+    {{- end }}
       toPorts:
         - ports:
-            - port: "443"
+            - port: {{ $port | quote }}
               protocol: TCP
 {{- end }}
