@@ -128,6 +128,14 @@ Helm chart for deploying CloudNativePG clusters and related resources. Ships wit
 | monitoring.prometheusRule | object | see values.yaml | PrometheusRule configuration for alerting. |
 | monitoring.prometheusRule.enabled | bool | false | Set to true to create a PrometheusRule with CNPG alerting rules. Requires monitoring.enabled: true and the monitoring.coreos.com/v1 CRD. |
 | monitoring.prometheusRule.excludeRules | list | [] | List of alert names to exclude from the PrometheusRule. Useful for silencing alerts that are expected or not applicable to your setup. CNPGClusterHACritical is only rendered when instances >= 2 and CNPGClusterHAWarning only when instances >= 3, since they would otherwise fire permanently. CNPGClusterZoneSpreadWarning is only rendered when the instances are spread on topology.kubernetes.io/zone, through topologySpreadConstraints or affinity.topologyKey. It also needs kube-state-metrics to export that node label. Clusters without logical replication can exclude all CNPGClusterLogicalReplication* alerts.  Example - exclude all logical replication alerts:   excludeRules:     - CNPGClusterLogicalReplicationErrors     - CNPGClusterLogicalReplicationErrorsCritical     - CNPGClusterLogicalReplicationLagging     - CNPGClusterLogicalReplicationLaggingCritical     - CNPGClusterLogicalReplicationStopped     - CNPGClusterLogicalReplicationStoppedCritical  |
+| monitoring.prometheusRule.physicalReplicationLag | object | `{"criticalSeconds":15,"for":"5m","warningSeconds":1}` | Thresholds for CNPGClusterPhysicalReplicationLag{Warning,Critical}, on pg_stat_replication.replay_lag. Raise them on clusters where batch jobs write faster than the standbys replay, so a normal batch window does not page. |
+| monitoring.prometheusRule.physicalReplicationLag.warningSeconds | int | `1` | Seconds of replay lag before the warning fires. |
+| monitoring.prometheusRule.physicalReplicationLag.criticalSeconds | int | `15` | Seconds of replay lag before the critical alert fires. |
+| monitoring.prometheusRule.physicalReplicationLag.for | string | `"5m"` | How long the lag must last before either alert fires. |
+| monitoring.prometheusRule.longRunningTransaction | object | `{"criticalSeconds":21600,"for":"5m","warningSeconds":3600}` | Thresholds for CNPGClusterLongRunningTransaction{Warning,Critical}, on the oldest open transaction per pod, database, user and state (cnpg_backends_max_tx_duration_seconds). Raise them on clusters with long batch transactions. |
+| monitoring.prometheusRule.longRunningTransaction.warningSeconds | int | `3600` | Seconds a transaction may stay open before the warning fires. |
+| monitoring.prometheusRule.longRunningTransaction.criticalSeconds | int | `21600` | Seconds a transaction may stay open before the critical alert fires. |
+| monitoring.prometheusRule.longRunningTransaction.for | string | `"5m"` | How long the condition must last before either alert fires. |
 
 ### Resources & Scheduling
 

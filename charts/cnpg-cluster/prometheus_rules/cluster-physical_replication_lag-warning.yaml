@@ -10,8 +10,8 @@ annotations:
     Measured on the primary (pg_stat_replication.replay_lag), so long transactions without commits do not count as lag.
   runbook_url: https://github.com/cloudnative-pg/charts/blob/main/charts/cluster/docs/runbooks/CNPGClusterPhysicalReplicationLag.md
 expr: |
-  max(cnpg_pg_stat_replication_replay_lag_seconds{namespace="{{ .namespace }}",pod=~"{{ .podSelector }}"}) > 1
-for: 5m
+  max(cnpg_pg_stat_replication_replay_lag_seconds{namespace="{{ .namespace }}",pod=~"{{ .podSelector }}"}) > {{ .Values.monitoring.prometheusRule.physicalReplicationLag.warningSeconds }}
+for: {{ .Values.monitoring.prometheusRule.physicalReplicationLag.for }}
 labels:
   severity: warning
   namespace: {{ .namespace }}

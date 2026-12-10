@@ -48,6 +48,15 @@ backup:
 
 monitoring:
   enabled: false
+  prometheusRule:
+    physicalReplicationLag:
+      warningSeconds: 300
+      criticalSeconds: 900
+      for: 15m
+    longRunningTransaction:
+      warningSeconds: 7200
+      criticalSeconds: 43200
+      for: 10m
 
 poolers:
   - name: rw
