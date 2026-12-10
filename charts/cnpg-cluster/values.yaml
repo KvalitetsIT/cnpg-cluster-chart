@@ -285,28 +285,6 @@ monitoring:
       # -- How long the condition must last before either alert fires.
       # @section -- Monitoring
       for: 5m
-    # -- Thresholds in percent used for CNPGClusterLowDiskSpace{Warning,Critical}.
-    # data also covers tablespaces. Lower wal on clusters where batch writes or
-    # replication slots can fill the WAL volume fast.
-    # @section -- Monitoring
-    lowDiskSpace:
-      data:
-        # -- Percent used on the data and tablespace volumes before the warning fires.
-        # @section -- Monitoring
-        warningPercent: 85
-        # -- Percent used on the data and tablespace volumes before the critical alert fires.
-        # @section -- Monitoring
-        criticalPercent: 95
-      wal:
-        # -- Percent used on the WAL volume before the warning fires.
-        # @section -- Monitoring
-        warningPercent: 85
-        # -- Percent used on the WAL volume before the critical alert fires.
-        # @section -- Monitoring
-        criticalPercent: 95
-      # -- How long the condition must last before either alert fires.
-      # @section -- Monitoring
-      for: 5m
 
 # -- CPU and memory resource requests/limits for the PostgreSQL container.
 # @default -- {}

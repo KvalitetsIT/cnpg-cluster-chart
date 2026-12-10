@@ -136,12 +136,6 @@ Helm chart for deploying CloudNativePG clusters and related resources. Ships wit
 | monitoring.prometheusRule.longRunningTransaction.warningSeconds | int | `3600` | Seconds a transaction may stay open before the warning fires. |
 | monitoring.prometheusRule.longRunningTransaction.criticalSeconds | int | `21600` | Seconds a transaction may stay open before the critical alert fires. |
 | monitoring.prometheusRule.longRunningTransaction.for | string | `"5m"` | How long the condition must last before either alert fires. |
-| monitoring.prometheusRule.lowDiskSpace | object | `{"data":{"criticalPercent":95,"warningPercent":85},"for":"5m","wal":{"criticalPercent":95,"warningPercent":85}}` | Thresholds in percent used for CNPGClusterLowDiskSpace{Warning,Critical}. data also covers tablespaces. Lower wal on clusters where batch writes or replication slots can fill the WAL volume fast. |
-| monitoring.prometheusRule.lowDiskSpace.data.warningPercent | int | `85` | Percent used on the data and tablespace volumes before the warning fires. |
-| monitoring.prometheusRule.lowDiskSpace.data.criticalPercent | int | `95` | Percent used on the data and tablespace volumes before the critical alert fires. |
-| monitoring.prometheusRule.lowDiskSpace.wal.warningPercent | int | `85` | Percent used on the WAL volume before the warning fires. |
-| monitoring.prometheusRule.lowDiskSpace.wal.criticalPercent | int | `95` | Percent used on the WAL volume before the critical alert fires. |
-| monitoring.prometheusRule.lowDiskSpace.for | string | `"5m"` | How long the condition must last before either alert fires. |
 
 ### Resources & Scheduling
 
