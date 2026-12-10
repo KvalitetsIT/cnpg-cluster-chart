@@ -18,6 +18,7 @@ spec:
         {{- $_ := set $dict "cluster"     $name -}}
         {{- $_ := set $dict "labels"      (dict "job" "{{ $labels.job }}" "node" "{{ $labels.node }}" "pod" "{{ $labels.pod }}") -}}
         {{- $_ := set $dict "podSelector" (printf "%s-([1-9][0-9]*)$" $name) -}}
+        {{- $_ := set $dict "pvcSelector" (printf "%s-([1-9][0-9]*)" $name) -}}
         {{- $_ := set $dict "Values"      .Values -}}
         {{- range $path, $_ := .Files.Glob "prometheus_rules/**.yaml" }}
         {{- $tpl := tpl ($.Files.Get $path) $dict | nindent 10 | trim -}}

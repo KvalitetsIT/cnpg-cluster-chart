@@ -1,0 +1,17 @@
+{{- $alert := "CNPGClusterLongRunningTransactionWarning" -}}
+{{- if not (has $alert .excludeRules) -}}
+alert: {{ $alert }}
+annotations:
+  summary: CNPG Cluster long-running transaction
+  description: |-
+    CloudNativePG Cluster "{{ .namespace }}/{{ .cluster }}" has a transaction open for {{ "{{ $value | humanizeDuration }}" }} on {{ "{{ $labels.pod }}" }} (database {{ "{{ $labels.datname }}" }}, user {{ "{{ $labels.usename }}" }}, state {{ "{{ $labels.state }}" }}).
+
+    Long transactions hold back vacuum and WAL removal, keep locks and, with hot_standby_feedback, let standby queries bloat the primary.
+expr: |
+  max by (pod, datname, usename, state) (cnpg_backends_max_tx_duration_seconds{namespace="{{ .namespace }}",pod=~"{{ .podSelector }}"}) > {{ .Values.monitoring.prometheusRule.longRunningTransaction.warningSeconds }}
+for: {{ .Values.monitoring.prometheusRule.longRunningTransaction.for }}
+labels:
+  severity: warning
+  namespace: {{ .namespace }}
+  cnpg_cluster: {{ .cluster }}
+{{- end -}}
